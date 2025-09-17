@@ -1,0 +1,84 @@
+(function(){
+  const $ = s => document.querySelector(s);
+  const $$ = s => document.querySelectorAll(s);
+  const fmt = n => new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR'}).format(n||0);
+  const state = JSON.parse(localStorage.getItem('contabilita')||'{"vendite":[],"spese":[]}');
+  function save(){localStorage.setItem('contabilita',JSON.stringify(state));}
+  function row(tbody,item,type){
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${item.data}</td><td>${item.desc}</td><td>${fmt(item.netto)}</td><td>${item.ivaPerc}%</td><td>${fmt(item.iva)}</td><td>${fmt(item.tot)}</td><td><button data-type="${type}" data-id="${item.id}">✕</button></td>`;
+    tbody.appendChild(tr);
+  }
+  function render(){
+    const vtb=$('#tableVendite tbody'), stb=$('#tableSpese tbody');
+    vtb.innerHTML=''; stb.innerHTML='';
+    state.vendite.forEach(v=>row(vtb,v,'vendite'));
+    state.spese.forEach(s=>row(stb,s,'spese'));
+    const vNet=state.vendite.reduce((a,b)=>a+b.netto,0);
+    const vIva=state.vendite.reduce((a,b)=>a+b.iva,0);
+    const sNet=state.spese.reduce((a,b)=>a+b.netto,0);
+    const sIva=state.spese.reduce((a,b)=>a+b.iva,0);
+    const utile=vNet-sNet, ivaVers=vIva-sIva, saldo=utile+ivaVers;
+    $('#v-netto-sum').textContent=fmt(vNet);
+    $('#v-iva-sum').textContent=fmt(vIva);
+    $('#s-netto-sum').textContent=fmt(sNet);
+    $('#s-iva-sum').textContent=fmt(sIva);
+    $('#utile').textContent=fmt(utile);
+    $('#iva-versare').textContent=fmt(ivaVers);
+    $('#saldo').textContent=fmt(saldo);
+    if(window.Chart){
+      if(window.chart1) window.chart1.destroy();
+      if(window.chart2) window.chart2.destroy();
+      const ctx1=$('#chartMensile').getContext('2d');
+      const ctx2=$('#chartUtile').getContext('2d');
+      window.chart1=new Chart(ctx1,{type:'bar',data:{labels:['Vendite','Spese'],datasets:[{label:'Netto',data:[vNet,sNet]}]},options:{responsive:true}});
+      window.chart2=new Chart(ctx2,{type:'line',data:{labels:['Utile','Saldo'],datasets:[{label:'Valore',data:[utile,saldo]}]},options:{responsive:true}});
+    }
+  }
+  function addItem(type,data,desc,netto,ivaPerc){
+    netto=parseFloat(netto)||0; ivaPerc=parseFloat(ivaPerc)||0;
+    const iva=netto*ivaPerc/100, tot=netto+iva;
+    state[type].push({id:Date.now().toString(),data,desc,netto,ivaPerc,iva,tot});
+    save(); render();
+  }
+  $$('.tab-button').forEach(btn=>btn.addEventListener('click',()=>{
+    $$('.tab-button').forEach(b=>b.classList.remove('active')); btn.classList.add('active');
+    $$('.tab').forEach(t=>t.classList.remove('active')); $('#'+btn.dataset.tab).classList.add('active');
+    if(btn.dataset.tab==='riepilogo') render();
+  }));
+  $('#formVendite').addEventListener('submit',e=>{
+    e.preventDefault();
+    addItem('vendite',$('#v-data').value,$('#v-desc').value,$('#v-netto').value,$('#v-iva').value);
+    e.target.reset();
+  });
+  $('#formSpese').addEventListener('submit',e=>{
+    e.preventDefault();
+    addItem('spese',$('#s-data').value,$('#s-desc').value,$('#s-netto').value,$('#s-iva').value);
+    e.target.reset();
+  });
+  document.body.addEventListener('click',e=>{
+    const b=e.target.closest('button[data-id]');
+    if(!b) return;
+    const t=b.dataset.type;
+    state[t]=state[t].filter(x=>x.id!==b.dataset.id);
+    save(); render();
+  });
+  $('#btnExport').addEventListener('click',()=>{
+    const blob=new Blob([JSON.stringify(state)],{type:'application/json'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob); a.download='backup.json'; a.click();
+  });
+  $('#fileImport').addEventListener('change',e=>{
+    const f=e.target.files[0]; if(!f) return;
+    const r=new FileReader();
+    r.onload=()=>{
+      try{const d=JSON.parse(r.result); state.vendite=d.vendite||[]; state.spese=d.spese||[]; save(); render();}
+      catch(err){alert('File non valido');}
+    };
+    r.readAsText(f);
+  });
+  $('#btnReset').addEventListener('click',()=>{
+    if(confirm('Cancellare tutti i dati?')){state.vendite=[];state.spese=[];save();render();}
+  });
+  render();
+})();

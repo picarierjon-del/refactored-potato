@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contabilità Semplice</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="chart.umd.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Contabilità Semplice</h1>
+    <p>Vendite • Spese • IVA • Riepilogo</p>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-button active" data-tab="vendite">Vendite</button>
+    <button class="tab-button" data-tab="spese">Spese</button>
+    <button class="tab-button" data-tab="riepilogo">Riepilogo</button>
+    <button class="tab-button" data-tab="backup">Backup</button>
+  </nav>
+
+  <section id="vendite" class="tab active">
+    <h2>Vendite</h2>
+    <form id="formVendite" class="card" autocomplete="off">
+      <div class="row">
+        <label>Data <input type="date" id="v-data" required></label>
+        <label>Descrizione <input type="text" id="v-desc" required></label>
+      </div>
+      <div class="row">
+        <label>Importo netto (€) <input type="number" id="v-netto" step="0.01" min="0" required></label>
+        <label>Aliquota IVA (%) <input type="number" id="v-iva" step="0.01" min="0" value="22" required></label>
+      </div>
+      <button type="submit" class="primary">Aggiungi vendita</button>
+    </form>
+    <div class="table-wrapper">
+      <table id="tableVendite">
+        <thead><tr><th>Data</th><th>Descrizione</th><th>Netto (€)</th><th>IVA %</th><th>IVA (€)</th><th>Totale (€)</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="spese" class="tab">
+    <h2>Spese</h2>
+    <form id="formSpese" class="card" autocomplete="off">
+      <div class="row">
+        <label>Data <input type="date" id="s-data" required></label>
+        <label>Descrizione <input type="text" id="s-desc" required></label>
+      </div>
+      <div class="row">
+        <label>Importo netto (€) <input type="number" id="s-netto" step="0.01" min="0" required></label>
+        <label>Aliquota IVA (%) <input type="number" id="s-iva" step="0.01" min="0" value="22" required></label>
+      </div>
+      <button type="submit" class="primary">Aggiungi spesa</button>
+    </form>
+    <div class="table-wrapper">
+      <table id="tableSpese">
+        <thead><tr><th>Data</th><th>Descrizione</th><th>Netto (€)</th><th>IVA %</th><th>IVA (€)</th><th>Totale (€)</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="riepilogo" class="tab">
+    <h2>Riepilogo</h2>
+    <div class="cards">
+      <div class="mini-card"><div class="label">Vendite nette</div><div class="value" id="v-netto-sum">€ 0,00</div></div>
+      <div class="mini-card"><div class="label">IVA vendite</div><div class="value" id="v-iva-sum">€ 0,00</div></div>
+      <div class="mini-card"><div class="label">Spese nette</div><div class="value" id="s-netto-sum">€ 0,00</div></div>
+      <div class="mini-card"><div class="label">IVA spese</div><div class="value" id="s-iva-sum">€ 0,00</div></div>
+      <div class="mini-card"><div class="label">Utile netto</div><div class="value" id="utile">€ 0,00</div></div>
+      <div class="mini-card"><div class="label">IVA da versare</div><div class="value" id="iva-versare">€ 0,00</div></div>
+      <div class="mini-card wide"><div class="label">Saldo finale</div><div class="value" id="saldo">€ 0,00</div></div>
+    </div>
+    <div class="chart-card">
+      <h3>Vendite vs Spese</h3>
+      <canvas id="chartMensile"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>Utile e Saldo</h3>
+      <canvas id="chartUtile"></canvas>
+    </div>
+  </section>
+
+  <section id="backup" class="tab">
+    <h2>Backup / Ripristino</h2>
+    <div class="card">
+      <button id="btnExport" class="secondary">Scarica backup (JSON)</button>
+      <label class="file-label">
+        <input id="fileImport" type="file" accept="application/json">
+        Ripristina da file JSON
+      </label>
+      <button id="btnReset" class="danger">Cancella tutti i dati</button>
+    </div>
+  </section>
+</body>
+</html>
